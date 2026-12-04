@@ -1,0 +1,10 @@
+import request from './request'
+
+export const fetchDevices = (params) => request.get('/company/devices', { params })
+
+export const createDevice = (data) => request.post('/company/devices', data)
+
+export const assignDevice = (id, tenantId) =>
+  request.post(`/company/devices/${id}/assign`, { tenant_id: tenantId })
+
+export const recoverDevice = (id) => request.post(`/company/devices/${id}/recover`)

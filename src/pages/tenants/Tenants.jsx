@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Button, Card, DatePicker, Form, Input, InputNumber, Modal, Space,
-  Table, Tag, Typography, message,
+  Table, Tag, Tooltip, Typography, message,
 } from 'antd'
-import { PlusOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons'
+import { DeleteOutlined, PlusOutlined, ReloadOutlined, RightOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
-import { fetchTenants, createTenant } from '../../api/tenant'
+import { fetchTenants, createTenant, removeTenant } from '../../api/tenant'
 
 const STATUS_COLOR = { 0: 'red', 1: 'green' }
 const STATUS_TEXT = { 0: '已停用', 1: '已开通' }
@@ -20,6 +20,8 @@ export default function Tenants() {
   const [createOpen, setCreateOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [createForm] = Form.useForm()
+  const [delTarget, setDelTarget] = useState(null)
+  const [delName, setDelName] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -41,6 +43,29 @@ export default function Tenants() {
   const openCreate = () => {
     createForm.resetFields()
     setCreateOpen(true)
+  }
+
+  const deleteDisabledReason = (r) => {
+    if (r.status === 1) return '请先停用该企业'
+    if ((r.device_count ?? 0) > 0) return `名下还有 ${r.device_count} 台设备，请先回收或移出`
+    return ''
+  }
+
+  const handleDelete = async () => {
+    if (!delTarget) return
+    setSubmitting(true)
+    try {
+      await removeTenant(delTarget.id)
+      message.success(`已删除企业 ${delTarget.name}`)
+      setDelTarget(null)
+      setDelName('')
+      setPage(1)
+      load()
+    } catch (e) {
+      // 拦截器已提示
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleCreate = async (values) => {
@@ -103,25 +128,40 @@ export default function Tenants() {
     },
     {
       title: '操作',
-      width: 140,
-      render: (_, r) => (
-        <Space>
-          <Button
-            type="link"
-            size="small"
-            onClick={() => navigate(`/devices?tenant_id=${r.id}`)}
-          >
-            查看设备 <RightOutlined style={{ fontSize: 10 }} />
-          </Button>
-          <Button
-            type="link"
-            size="small"
-            onClick={() => navigate(`/services?tenant_id=${r.id}`)}
-          >
-            服务详情
-          </Button>
-        </Space>
-      ),
+      width: 200,
+      render: (_, r) => {
+        const reason = deleteDisabledReason(r)
+        return (
+          <Space>
+            <Button
+              type="link"
+              size="small"
+              onClick={() => navigate(`/devices?tenant_id=${r.id}`)}
+            >
+              查看设备 <RightOutlined style={{ fontSize: 10 }} />
+            </Button>
+            <Button
+              type="link"
+              size="small"
+              onClick={() => navigate(`/services?tenant_id=${r.id}`)}
+            >
+              服务详情
+            </Button>
+            <Tooltip title={reason || undefined}>
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                disabled={!!reason}
+                onClick={() => { setDelTarget(r); setDelName('') }}
+              >
+                删除
+              </Button>
+            </Tooltip>
+          </Space>
+        )
+      },
     },
   ]
 
@@ -164,6 +204,31 @@ export default function Tenants() {
           locale={{ emptyText: '暂无关联企业' }}
         />
       </Card>
+
+      <Modal
+        title="删除企业"
+        open={!!delTarget}
+        onCancel={() => { setDelTarget(null); setDelName('') }}
+        onOk={handleDelete}
+        okText="确认删除"
+        okButtonProps={{ danger: true, disabled: delName !== delTarget?.name, loading: submitting }}
+        cancelButtonProps={{ disabled: submitting }}
+      >
+        <Space direction="vertical" size={8} style={{ width: '100%', marginTop: 8 }}>
+          <Typography.Text>
+            将永久删除 <Typography.Text strong>{delTarget?.name}</Typography.Text> 及其全部员工档案、
+            通知回执、接待记录、审计日志，该操作不可恢复。
+          </Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            删除前置条件已校验：企业已停用、名下无绑定设备。
+          </Typography.Text>
+          <Input
+            placeholder={`输入企业名称「${delTarget?.name || ''}」以确认`}
+            value={delName}
+            onChange={e => setDelName(e.target.value)}
+          />
+        </Space>
+      </Modal>
 
       <Modal
         title="开通企业服务"

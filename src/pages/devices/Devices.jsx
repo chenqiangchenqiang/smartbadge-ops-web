@@ -17,7 +17,10 @@ export default function Devices() {
   const [pageSize, setPageSize] = useState(20)
   const [loading, setLoading] = useState(false)
   const [keyword, setKeyword] = useState('')
-  const [tenantId, setTenantId] = useState(-1)
+  const [tenantId, setTenantId] = useState(() => {
+    const fromUrl = Number(new URLSearchParams(window.location.hash.split('?')[1] || '').get('tenant_id'))
+    return fromUrl > 0 ? fromUrl : -1
+  })
   const [status, setStatus] = useState(null)
   const [stats, setStats] = useState({ total: 0, inStock: 0, assigned: 0, bound: 0 })
 

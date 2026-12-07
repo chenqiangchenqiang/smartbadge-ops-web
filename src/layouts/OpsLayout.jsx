@@ -1,7 +1,12 @@
 import { useMemo } from 'react'
 import { Layout, Menu, Button, Space, Typography, theme } from 'antd'
 import {
+  DashboardOutlined,
   BankOutlined,
+  AppstoreOutlined,
+  BellOutlined,
+  SlidersOutlined,
+  BarChartOutlined,
   ClusterOutlined,
   LogoutOutlined,
 } from '@ant-design/icons'
@@ -11,8 +16,21 @@ import { getPhone, clearAuth } from '../utils/auth'
 const { Sider, Header, Content } = Layout
 
 const MENU = [
-  { key: '/tenants', icon: <BankOutlined />, label: '租户管理' },
-  { key: '/devices', icon: <ClusterOutlined />, label: '设备库存' },
+  { key: '/dashboard', icon: <DashboardOutlined />, label: '运营总览' },
+  {
+    key: 'tenant-group',
+    icon: <BankOutlined />,
+    label: '租户管理',
+    children: [
+      { key: '/tenants', label: '关联租户' },
+      { key: '/services', label: '租户服务' },
+    ],
+  },
+  { key: '/assets', icon: <AppstoreOutlined />, label: '资产交付' },
+  { key: '/devices', icon: <ClusterOutlined />, label: '设备运维' },
+  { key: '/jobs', icon: <BellOutlined />, label: '告警与工单' },
+  { key: '/releases', icon: <SlidersOutlined />, label: '模板与固件' },
+  { key: '/usage', icon: <BarChartOutlined />, label: '用量与审计' },
 ]
 
 export default function OpsLayout() {
@@ -21,6 +39,13 @@ export default function OpsLayout() {
   const { token } = theme.useToken()
 
   const selectedKeys = useMemo(() => [location.pathname], [location.pathname])
+
+  const openKeys = useMemo(() => {
+    const matched = MENU.find(
+      item => item.children?.some(child => child.key === location.pathname)
+    )
+    return matched ? [matched.key] : []
+  }, [location.pathname])
 
   const handleLogout = () => {
     clearAuth()
@@ -49,6 +74,7 @@ export default function OpsLayout() {
           mode="inline"
           items={MENU}
           selectedKeys={selectedKeys}
+          defaultOpenKeys={openKeys}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>

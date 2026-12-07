@@ -48,7 +48,7 @@ export default function Login() {
       }
       setAuth(token, values.phone)
       message.success('登录成功')
-      navigate('/tenants', { replace: true })
+      navigate('/dashboard', { replace: true })
     } catch (e) {
       // 拦截器已弹出错误提示
     } finally {

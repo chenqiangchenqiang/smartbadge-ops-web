@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Button, Card, Checkbox, Form, Input, Modal, Select, Space, Table,
+  Button, Card, Checkbox, Form, Input, Modal, Popconfirm, Select, Space, Table,
   Tag, Typography, message,
 } from 'antd'
 import { PlusOutlined, EditOutlined, ReloadOutlined } from '@ant-design/icons'
@@ -258,11 +258,6 @@ export default function Assets() {
         title="设备资产"
         extra={
           <Space>
-            {free.length > 0 && (
-              <Button icon={<EditOutlined />} onClick={() => { setSelectedSns([]); setAssignOpen(true) }}>
-                批量分配
-              </Button>
-            )}
             <Button onClick={openBatch}>批量入库</Button>
             <Button type="primary" icon={<PlusOutlined />} onClick={openEntry}>单台入库</Button>
             <Button icon={<ReloadOutlined />} onClick={() => loadDevices(currentId)}>刷新</Button>
@@ -278,17 +273,56 @@ export default function Assets() {
           pagination={false}
           locale={{ emptyText: '该企业暂无设备' }}
         />
-        {free.length > 0 && (
-          <div style={{ marginTop: 16 }}>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              空闲库存 {free.length} 台：
-            </Typography.Text>
-            <Typography.Text style={{ fontSize: 12 }}>
-              {free.map(d => d.sn).join('、')}
-            </Typography.Text>
-          </div>
-        )}
       </Card>
+
+      {free.length > 0 && (
+        <Card
+          size="small"
+          title={
+            <Space>
+              <span>空闲库存</span>
+              <Tag color="default">{free.length} 台待分配</Tag>
+            </Space>
+          }
+          extra={
+            <Button icon={<EditOutlined />} onClick={() => { setSelectedSns([]); setAssignOpen(true) }}>
+              批量分配
+            </Button>
+          }
+        >
+          <Table
+            dataSource={free}
+            rowKey="id"
+            size="middle"
+            pagination={false}
+            columns={[
+              { title: '编号', dataIndex: 'sn', width: 180 },
+              {
+                title: '型号',
+                dataIndex: 'model',
+                width: 140,
+                render: v => v || '—',
+              },
+              { title: '状态', render: () => <Tag>待分配</Tag>, width: 100 },
+              {
+                title: '操作',
+                render: (_, d) => (
+                  <Popconfirm
+                    title={`确认把 ${d.sn} 分配给 ${current?.name || '当前企业'}？`}
+                    okText="分配"
+                    cancelText="取消"
+                    onConfirm={() => handleAssignOne(d)}
+                  >
+                    <Button type="link" size="small" disabled={submitting}>
+                      分配至当前企业
+                    </Button>
+                  </Popconfirm>
+                ),
+              },
+            ]}
+          />
+        </Card>
+      )}
 
       <Modal
         title="单台设备入库"
